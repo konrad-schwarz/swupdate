@@ -1,6 +1,7 @@
 /*
- * (C) Copyright 2018
+ * (C) Copyright 2018, 2026
  * Stefano Babic, stefano.babic@swupdate.org.
+ * Konrad Schwarz, konrad.schwarz@siemens.com.
  *
  * SPDX-License-Identifier:	LGPL-2.1-or-later
  */
@@ -153,7 +154,7 @@ static luaL_Reg ctrl_methods[] = {
 	{"connect",    ctrl_connect},
 	{"write",      ctrl_write},
 	{"close",      ctrl_close},
-	{NULL,	       NULL}
+	{}
 };
 
 /**
@@ -167,7 +168,6 @@ static int ctrl_connect(lua_State *L) {
 	struct ctrl_obj *p = (struct ctrl_obj *) auxiliar_checkclass(L, "swupdate_control", 1);
 	struct swupdate_request req;
 	if (p->socket != -1) {
-		lua_pop(L, 1);
 		lua_pushnil(L);
 		lua_pushstring(L, "Already connected to SWUpdate control socket.");
 		return 2;
@@ -177,7 +177,6 @@ static int ctrl_connect(lua_State *L) {
 	req.source = SOURCE_LOCAL;
 	int connfd = ipc_inst_start_ext(&req, sizeof(req));
 	if (connfd < 0) {
-		lua_pop(L, 1);
 		lua_pushnil(L);
 		lua_pushstring(L, "Cannot connect to SWUpdate control socket.");
 		return 2;
@@ -185,11 +184,8 @@ static int ctrl_connect(lua_State *L) {
 
 	p->socket = connfd;
 
-	lua_pop(L, 1);
 	lua_pushnumber(L, connfd);
-	lua_pushnil(L);
-
-	return 2;
+	return 1;
 }
 
 /**
@@ -206,36 +202,33 @@ static int ctrl_write(lua_State *L) {
 	if (p->socket == -1) {
 		lua_pushnil(L);
 		lua_pushstring(L, "Not connected to SWUpdate control socket.");
-		goto ctrl_write_exit;
+		return 2;
 	}
 
 	size_t len = 0;
 	const char* buf = lua_tolstring(L, 2, &len);
+# if	0 /* this can't happen: in case of memory exhaustion, Lua will use
+	     longjmp() (or equivalent) to unroll the stack */
 	if (!buf) {
 		lua_pushnil(L);
 		lua_pushstring(L, "Error converting Lua chunk data.");
-		goto ctrl_write_exit;
+		return 2;
 	}
+# endif
 	if (ipc_send_data(p->socket, (char *)buf, len) < 0) {
 		lua_pushnil(L);
 		lua_pushstring(L, "Error writing to SWUpdate control socket.");
-		goto ctrl_write_exit;
+		return 2;
 	}
 
 	lua_pushboolean(L, true);
-	lua_pushnil(L);
-
-ctrl_write_exit:
-	lua_remove(L, 1);
-	lua_remove(L, 1);
-	return 2;
+	return 1;
 }
 
 static int ctrl_close_socket(lua_State *L) {
 	struct ctrl_obj *p = (struct ctrl_obj *) auxiliar_checkclass(L, "swupdate_control", 1);
 	(void)ipc_end(p->socket);
 	p->socket = -1;
-	lua_remove(L, 1);
 	return 0;
 }
 
@@ -258,10 +251,8 @@ static int ipc_wait_get_msg(ipc_message *msg)
 static int ctrl_close(lua_State *L) {
 	struct ctrl_obj *p = (struct ctrl_obj *) auxiliar_checkclass(L, "swupdate_control", 1);
 	if (p->socket == -1) {
-		lua_pop(L, 1);
 		lua_pushboolean(L, true);
-		lua_pushnil(L);
-		return 2;
+		return 1;
 	}
 
 	(void)ctrl_close_socket(L);
@@ -283,8 +274,7 @@ static int ctrl_close(lua_State *L) {
 	}
 
 	lua_pushboolean(L, true);
-	lua_pushnil(L);
-	return 2;
+	return 1;
 }
 
 static int ctrl(lua_State *L) {
@@ -328,7 +318,6 @@ static int progress_connect(lua_State *L) {
 	close(p->socket);
 	connfd = progress_ipc_connect(WAIT);
 	if (connfd < 0) {
-		lua_pop(L, 1);
 		lua_pushnil(L);
 		lua_pushstring(L, "Cannot connect to SWUpdate progress socket.");
 		return 2;
@@ -336,11 +325,8 @@ static int progress_connect(lua_State *L) {
 	p->socket = connfd;
 	p->status = IDLE;
 
-	lua_pop(L, 1);
 	lua_pushnumber(L, connfd);
-	lua_pushnil(L);
-
-	return 2;
+	return 1;
 }
 
 static int progress_close(lua_State __attribute__ ((__unused__)) *L) {
@@ -624,6 +610,7 @@ process_labels (lua_State *const L,
 int
 luaopen_lua_swupdate(lua_State *L)
 {
+	(void) sizeof ((*(lua_CFunction *) 0) = luaopen_lua_swupdate);
 	luaL_newlib(L, lua_swupdate);
 	/* mt */
 	/* Export the RECOVERY_STATUS enum */
