@@ -373,6 +373,7 @@ objs-y		:= core handlers bootloader suricatta
 objs-$(CONFIG_SWUPDATE_CRYPTO) += crypto
 libs-y		:= corelib mongoose parser fs containers
 bindings-y	:= bindings
+mock_bindings-y := mock_bindings
 tools-y		:= tools
 
 ipc-y		:= ipc
@@ -400,6 +401,14 @@ bindings-dirs	:= $(bindings-y)
 bindings-libs	:= $(patsubst %,%/built-in.o, $(bindings-y))
 bindings-all	:= $(bindings-libs)
 
+ifeq ($(HAVE_LUA),y)
+mock_lua_swupdate := mock_lua_swupdate.so
+endif
+
+mock_bindings-dirs	:= $(mock_bindings-y)
+mock_bindings-libs	:= $(patsubst %,%/built-in.o, $(mock_bindings-y))
+mock_bindings-all	:= $(mock_bindings-libs)
+
 .cfg-sanity-check: .config
 	@if [ "x$(CONFIG_SETSWDESCRIPTION)" = "xy" -a -z "$(patsubst "%",%,$(strip $(CONFIG_SWDESCRIPTION)))" ]; then \
 		echo "ERROR: CONFIG_SETSWDESCRIPTION set but not CONFIG_SWDESCRIPTION"; \
@@ -411,7 +420,7 @@ bindings-all	:= $(bindings-libs)
 	fi
 	@touch .cfg-sanity-check
 
-all: swupdate ${tools-bins} ${lua_swupdate}
+all: swupdate ${tools-bins} ${lua_swupdate} ${mock_lua_swupdate}
 
 # Do modpost on a prelinked vmlinux. The finally linked vmlinux has
 # relevant sections renamed as per the linker script.
@@ -450,6 +459,9 @@ quiet_cmd_shared = LD      $@
 
 lua_swupdate.so.0.1: $(bindings-libs) ${swupdate-ipc-lib}
 	$(call if_changed,shared,$(bindings-libs) $(ipc-lib))
+
+mock_lua_swupdate.so: $(mock_bindings-libs)
+	$(call if_changed,shared,$(mock_bindings-libs))
 
 ${swupdate-ipc-lib}: $(ipc-lib)
 	$(call if_changed,shared,$(ipc-lib))
@@ -509,6 +521,7 @@ test:
 $(sort $(swupdate-all)): $(swupdate-dirs) ;
 $(sort $(tools-all)): $(tools-dirs) ;
 $(sort $(bindings-all)): $(bindings-dirs) ;
+$(sort $(mock_bindings-all)): $(mock_bindings-dirs) ;
 $(sort $(ipc-lib)): $(ipc-dirs) ;
 
 # Handle descending into subdirectories listed in $(vmlinux-dirs)
@@ -517,12 +530,14 @@ $(sort $(ipc-lib)): $(ipc-dirs) ;
 # make menuconfig etc.
 # Error messages still appears in the original language
 
-PHONY += $(swupdate-dirs) $(tools-dirs) $(bindings-dirs) $(ipc-dirs)
+PHONY += $(swupdate-dirs) $(tools-dirs) $(bindings-dirs) $(mock_bindings-dirs) $(ipc-dirs)
 $(swupdate-dirs): scripts
 	$(Q)$(MAKE) $(build)=$@
 $(tools-dirs): scripts
 	$(Q)$(MAKE) $(build)=$@
 $(bindings-dirs): scripts
+	$(Q)$(MAKE) $(build)=$@
+$(mock_bindings-dirs): scripts
 	$(Q)$(MAKE) $(build)=$@
 $(ipc-dirs): scripts
 	$(Q)$(MAKE) $(build)=$@
@@ -536,7 +551,9 @@ $(ipc-dirs): scripts
 
 # Directories & files removed with 'make clean'
 CLEAN_DIRS  +=
-CLEAN_FILES += swupdate swupdate_unstripped* lua_swupdate* libswupdate* ${tools-bins} \
+CLEAN_FILES += swupdate swupdate_unstripped*\
+	lua_swupdate* mock_lua_swupdate*\
+	libswupdate* ${tools-bins} \
 	$(patsubst %,%_unstripped,$(tools-bins)) \
 	$(patsubst %,%.out,$(tools-bins)) \
 	$(patsubst %,%.map,$(tools-bins)) \
@@ -549,7 +566,7 @@ MRPROPER_FILES += .config .config.old tags TAGS cscope* GPATH GTAGS GRTAGS GSYMS
 #
 clean: rm-dirs  := $(CLEAN_DIRS)
 clean: rm-files := $(CLEAN_FILES)
-clean-dirs      := $(addprefix _clean_, $(swupdate-dirs) $(ipc-dirs) $(tools-dirs) $(bindings-dirs) scripts/acceptance-tests)
+clean-dirs      := $(addprefix _clean_, $(swupdate-dirs) $(ipc-dirs) $(tools-dirs) $(bindings-dirs) $(mock_bindings-dirs) scripts/acceptance-tests)
 
 PHONY += $(clean-dirs) clean archclean
 $(clean-dirs):
