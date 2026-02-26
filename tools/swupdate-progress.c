@@ -96,6 +96,7 @@ static int psplash_init(char *pipe)
 	int psplash_pipe_fd;
 	int pid_psplash;
 
+	/* why open( | O_NONBLOCK)? */
 	if ((psplash_pipe_fd = open(pipe, O_WRONLY | O_NONBLOCK)) == -1) {
 		/* Try to run psplash in background */
 		pid_psplash = fork();
@@ -106,7 +107,9 @@ static int psplash_init(char *pipe)
 			exit(1);
 		} else {
 			sleep(1);
+			/* you forgot to close the fd */
 			if ((psplash_pipe_fd = open(pipe, O_WRONLY | O_NONBLOCK)) == -1) {
+			    /* you forgot to close the fd */
 				return 0;
 			}
 		}
@@ -117,6 +120,7 @@ static int psplash_init(char *pipe)
 	return 1;
 }
 
+/* it is normally retarded to repeatedly open a file */
 static void psplash_write_fifo(char *pipe, char *buf)
 {
 	int   psplash_pipe_fd, ret;
@@ -157,7 +161,8 @@ static void psplash_progress(char *pipe, struct progress_msg *pmsg)
 		free(buf);
 		return;
 		break;
-	case DONE:
+	case DONE:	/* move this line up three positions, eliminate the
+			   break there, and the following lines */
 		free(buf);
 		return;
 		break;
@@ -197,7 +202,7 @@ static void reboot_device(const char* reboot_script)
 	if (reboot_script) {
 		/* A user might not expect the program to continue running ... */
 		if (system(reboot_script) >= 0)
-			while (true);
+			while (true);	/* how about exit()ing? */
 	} else {
 		sleep(5);
 		sync();
@@ -399,6 +404,8 @@ int main(int argc, char **argv)
 					if (!silent) {
 						fprintf(stdout, "\n");
 						fflush(stdout);
+						/* once again, someone who
+						does not understand stdio */
 					}
 				}
 				fill_progress_bar(bar, sizeof(bar), msg.cur_percent);

@@ -1,6 +1,89 @@
+/*
+ * (C) Copyright 2026 Siemens AG
+ * Konrad Schwarz <konrad.schwarz@siemens.com>
+ *
+ * SPDX-License-Identifier:     LGPL-2.1-or-later
+ */
+
+# include       <network_ipc.h>
 # include       <progress_ipc.h>
 # include       <stdlib.h>
 
+# pragma GCC diagnostic ignored "-Wunused-parameter"
+
+# if    0 /* uncritical */
+void
+swupdate_prepare_req(struct swupdate_request *const req)
+{
+}
+# endif
+ 
+# define        PROGRESS_IPC_CONTROL_CONFD      4712
+
+int
+ipc_inst_start_ext(void *const priv, ssize_t const size)
+{
+        return PROGRESS_IPC_CONTROL_CONFD;
+}
+
+static struct ipc_test_msg {
+        size_t size;
+        char const *buf;
+} const ipc_test_msgs [] = {
+
+# define        IPC_MSG_INIT(MSG)\
+        { sizeof MSG - sizeof "", MSG },
+
+# include       "ipc_test_data.h"
+
+# undef        IPC_MSG_INIT
+}, *ipc_test = ipc_test_msgs;
+
+int
+ipc_send_data(int const connfd, char *const buf, int const size)
+{
+        if (PROGRESS_IPC_CONTROL_CONFD != connfd)
+                abort ();
+        if (ipc_test_msgs + IPC_SENT_MSG <= ipc_test)
+                abort ();
+        if (ipc_test->size != size)
+                abort ();
+        if (memcmp (buf, ipc_test->buf, size))
+                abort ();
+        ++ipc_test;
+        return size;
+}
+
+void
+ipc_end (int const connfd)
+{
+        if (PROGRESS_IPC_CONTROL_CONFD != connfd)
+                abort ();
+}
+
+int
+ipc_wait_for_complete (getstatus const callback)
+{
+        ipc_message msg;
+	msg.data.status.error = 0;
+        msg.data.status.current = DONE;
+        if (ipc_test_msgs + IPC_SENT_MSG > ipc_test
+                        || 1 [&ipc_test_msgs] <= ipc_test)
+                abort ();
+        strncpy (msg.data.status.desc, ipc_test->buf,
+                        sizeof msg.data.status.desc);
+        ++ipc_test;
+        callback (&msg);
+        return IDLE;
+}
+
+int
+ipc_postupdate (ipc_message *const msg)
+{
+        msg->type = ACK;
+        return 0;
+}
+
 # define        PROGRESS_IPC_CONFD      4711
 
 int
