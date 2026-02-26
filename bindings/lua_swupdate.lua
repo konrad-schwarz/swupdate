@@ -43,7 +43,17 @@ lua_swupdate.RECOVERY_STATUS = {
     DOWNLOAD   = 5,
     DONE       = 6,
     SUBPROCESS = 7,
-    PROGRESS   = 8
+    PROGRESS   = 8,
+
+    "IDLE",
+    "START",
+    "RUN",
+    "SUCCESS",
+    "FAILURE",
+    "DOWNLOAD",
+    "DONE",
+    "SUBPROCESS",
+    "PROGRESS",
 }
 
 
@@ -55,7 +65,14 @@ lua_swupdate.sourcetype = {
     SOURCE_SURICATTA         = 2,
     SOURCE_DOWNLOADER        = 3,
     SOURCE_LOCAL             = 4,
-    SOURCE_CHUNKS_DOWNLOADER = 5
+    SOURCE_CHUNKS_DOWNLOADER = 5,
+
+    "SOURCE_UNKNOWN",
+    "SOURCE_WEBSERVER",
+    "SOURCE_SURICATTA",
+    "SOURCE_DOWNLOADER",
+    "SOURCE_LOCAL",
+    "SOURCE_CHUNKS_DOWNLOADER",
 }
 
 
@@ -70,7 +87,11 @@ lua_swupdate.sourcetype = {
 --- @field percent    number  Percentage done in current step
 --- @field artifact   string  Name of image to be installed
 --- @field handler    string  Name of running Handler
---- @field info       string  Additional information about installation
+--- @field info       string  Additional information about installation, optional
+---
+--- @field status_label string	The (string) label corresponding to field status
+--- @field source_label string	The (string) label corresponding to field source
+
 
 
 --- SWUpdate progress socket binding.
