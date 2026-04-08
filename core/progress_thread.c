@@ -53,6 +53,8 @@ struct swupdate_progress {
 	struct connections conns;
 	pthread_mutex_t lock;
 	bool step_running;
+	bool in_failure_state;
+
 };
 static struct swupdate_progress progress;
 
@@ -81,6 +83,20 @@ static void send_progress_msg(void)
 	const int maxAttempts = 5;
 
 	pprog->msg.apiversion = PROGRESS_API_VERSION;
+
+	switch (pprog->msg.status) {
+	case START:
+		pprog->in_failure_state = false;
+		break;
+	case FAILURE:
+		pprog->in_failure_state = true;
+		break;
+	case PROGRESS:
+		if (pprog->in_failure_state)
+			pprog->msg.status = FAILURE;
+		break;
+	}
+
 	SIMPLEQ_FOREACH_SAFE(conn, &pprog->conns, next, tmp) {
 		buf = &pprog->msg;
 		count = sizeof(pprog->msg);
