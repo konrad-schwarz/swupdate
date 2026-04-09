@@ -300,7 +300,9 @@ int main(int argc, char **argv)
 	connfd = -1;
 	redirected = !isatty(fileno(stdout));
 
+	bool failure = false;
 	while (1) {
+
 		if (connfd < 0) {
 			connfd = progress_ipc_connect(opt_w);
 		}
@@ -423,8 +425,14 @@ int main(int argc, char **argv)
 		}
 
 		switch (msg.status) {
-		case SUCCESS:
+		case START:
+			failure = false;
+			break;
 		case FAILURE:
+			if (failure)
+				goto progress_case;
+			failure = true;
+		case SUCCESS:
 			if (opt_c) {
 				if (msg.status == FAILURE)
 					textcolor(BLINK, RED, BLACK);
@@ -466,6 +474,7 @@ int main(int argc, char **argv)
 			fprintf(stdout, "\nDONE.\n\n");
 			break;
 		case PROGRESS:
+progress_case:
 			/*
 			 * Could also check for "source": <sourcetype> as sent
 			 * by wfx but that's left for later when we have full
