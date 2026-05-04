@@ -1130,7 +1130,6 @@ function M.job.definition:update(chan)
         end
         local t = getmetatable(self)
         t.__index = data.json_reply
-        self = setmetatable(self, t)
         return true
     end)
 end
