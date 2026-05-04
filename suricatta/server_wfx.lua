@@ -503,22 +503,26 @@ M.job = setmetatable({}, {
     end,
 })
 
+--- Validate the job ID.
+--
+--- @return boolean  # `true` if the the client ID matches the device ID
+local function validate_job_id(self)
+    if self.clientId ~= M.device.id then
+        suricatta.notify.error(
+            "Validation Error: Job's client ID (%s) doesn't match ours (%s).",
+            self.clientId,
+            M.device.id
+        )
+        return false
+    end
+    return true
+end
+
 --- Validate the job.
 --
 --- @return boolean  # `true` if the job is valid, `false` otherwise
 function M.job:validate()
-    local function validate_id()
-        if self.clientId ~= M.device.id then
-            suricatta.notify.error(
-                "Validation Error: Job's client ID (%s) doesn't match ours (%s).",
-                self.clientId,
-                M.device.id
-            )
-            return false
-        end
-        return true
-    end
-    return validate_id() and self.definition:validate() and self.workflow:validate()
+    return validate_job_id(self) and self.definition:validate() and self.workflow:validate()
 end
 
 --- Prepare the job.
