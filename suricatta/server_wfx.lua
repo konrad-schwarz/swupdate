@@ -73,13 +73,15 @@ M.utils.GETOPT_ARG = {
 --- @return function     # Iterator, returning the next (option, optarg) pair
 function M.utils.getopt(argv, opts)
     local optmap = {}
-    local optstring = ""
+    local optlist = {}
     for _, optdef in ipairs(opts) do
         assert(optdef[3], "Mandatory short option char absent!")
         assert(optdef[2], "Mandatory has_arg definition absent!")
-        optstring = ("%s%s%s"):format(optstring, optdef[3], M.utils.GETOPT_ARG[optdef[2]])
+        optlist [#optlist + 1] = optdef[3]
+        optlist [#optlist + 1] = M.utils.GETOPT_ARG[optdef[2]]
         optmap[optdef[1] or "_"] = optdef[3]
     end
+    local optstring = table.concat(optlist)
     for index, value in ipairs(argv) do
         if value:sub(1, 2) == "--" and optmap[value:sub(3)] then
             local optvalue = "-" .. optmap[value:sub(3)]
