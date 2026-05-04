@@ -692,7 +692,7 @@ function M.job.status:send(chan, retry)
             )
             return false
         end
-        suricatta.notify.debug(("[%3s%%%%] %s"):format(self.progress, self.message))
+        suricatta.notify.debug("[%3s%%] %s", self.progress, self.message)
         suricatta.notify.progress(("[%3s%%] %s"):format(self.progress, self.message))
         if not M.utils.table.is_empty((data or {}).json_reply or {}) then
             self:set(data.json_reply)
