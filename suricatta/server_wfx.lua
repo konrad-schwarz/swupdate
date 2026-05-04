@@ -236,7 +236,7 @@ end
 --- @param  substs?  table   Substitutions to apply (optional)
 --- @return string           # The escaped JSON string
 function M.utils.string.escape(str, substs)
-    local escapes = '[%z\1-\31"\\]'
+    local escapes = '[\0-\31\127"\\]'
     if not substs then
         substs = {
             ['"'] = '"',
