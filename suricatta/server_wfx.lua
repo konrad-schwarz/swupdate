@@ -1002,6 +1002,27 @@ M.state.dau = {
     TERMINATED = "TERMINATED",
 }
 
+--- Helper Function to iterate through eligible Transitions.
+--
+--- This is the Lua iterator function returned by M.dau.sequencer.
+--
+--- @param  state  table  State of the iteration:
+---                       current bucket, next index in bucket,
+---                       sorted transition table, indexed by bucket and index
+--- @return transition    The next available transition,
+---                       or nil if none left
+local function sequencer_iterator(state)
+    state.index = state.index + 1
+    if state.trans[state.bucket][state.index] ~= nil then
+        return state.trans[state.bucket][state.index]
+    end
+    state.bucket, state.index = state.bucket + 1, 0
+    if not state.trans[state.bucket] then
+        return
+    end
+    return sequencer_iterator(state)
+end
+
 --- Transition Sequencer Iterator.
 --
 -- The transition sequencer iterator returns the transition to be executed next
@@ -1015,7 +1036,7 @@ M.state.dau = {
 --
 --- @param  transitions  job.workflow.transition[]  Eligible transitions
 --- @return function                                # The iterator function
---- @return table                                   # The modified `transitions` table
+--- @return state                                   # The iterator's state
 function M.dau.sequencer(transitions)
     local trans = {
         [M.state.types.REGULAR] = 1,
@@ -1037,19 +1058,8 @@ function M.dau.sequencer(transitions)
         end
         return false
     end)
-    local i = { bucket = 1, index = 0 }
-    local function get(tab)
-        i.index = i.index + 1
-        if tab[i.bucket][i.index] ~= nil then
-            return tab[i.bucket][i.index]
-        end
-        i.bucket, i.index = i.bucket + 1, 0
-        if not tab[i.bucket] then
-            return
-        end
-        return get(tab)
-    end
-    return get, trans
+    local state = { bucket = 1, index = 0, trans = trans }
+    return sequencer_iterator, state
 end
 
 -- ┌───────────────────────────────────────────────────────────────────────────
